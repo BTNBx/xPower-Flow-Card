@@ -1,3 +1,8 @@
+## v1.3.81
+
+- Numbers use tabular figures, so live values no longer shift sideways as their digits change
+- Energy chart header: import and export get the same `▾` / `▴` arrows as the grid node (export no longer shows `−`), so they read apart without relying on colour
+
 ## v1.3.80
 
 - Energy chart: grid export is drawn below the zero line in the grid colour, import stays above it in red; the scale grows down only when there is export (#52)

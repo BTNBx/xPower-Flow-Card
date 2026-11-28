@@ -407,7 +407,7 @@ test('energy chart draws grid export below the zero line', () => {
   assert.equal(c.el._cgE.mn, -3000);
   assert.ok(c.el._cgE.Y(-2200) > c.el._cgE.Y(0), 'export is below zero');
   const head = c.el.shadowRoot.getElementById('cvE').textContent;
-  assert.match(head, /\u2212/, 'export total in the header');
+  assert.match(head, /\u25B4 3\.4 kWh/, 'export total in the header, same arrow as the grid node');
   c.el._hist = { solar: ser(() => 3000), load: ser(() => 800), grid: ser(() => 500), bat: null, soc: null };
   c.el._drawSparks();
   assert.equal(c.el._cgE.mn, 0, 'no export: scale starts at zero');
