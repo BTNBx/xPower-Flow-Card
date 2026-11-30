@@ -395,6 +395,63 @@ test('backup loads get their own node and come off the home', () => {
   e.close();
 });
 
+test('EV on the grid side: junction on the grid line, meter on the grid node, EV split by source (#58)', () => {
+  const sr = c => c.el.shadowRoot, g = (c, id) => sr(c).getElementById(id);
+  const ev = { ...FULL, ev_power: 'sensor.ev', ev_soc: 'sensor.ev_soc' };
+
+  // default: EV under the home, grid node shows the grid sensor, no junction
+  const d = mount(ev, ok({ 'sensor.grid': st(-2800), 'sensor.ev': st(7400), 'sensor.ev_soc': st(54, '%') }));
+  assert.equal(g(d, 'fgi'), null);
+  assert.equal(g(d, 'nEV').getAttribute('transform'), null);
+  assert.equal(g(d, 'fg').getAttribute('d'), 'M90,225 L212.7,225');
+  assert.equal(d.$('vg'), '2.8 kW');
+  d.close();
+
+  // inverter sends 2.8 kW onto the bus, EV takes 7.4 kW → meter imports 4.6 kW, EV 38% inverter / 62% grid
+  const bus = { ...ev, ev_position: 'upstream_bus' };
+  const c = mount(bus, ok({ 'sensor.solar': st(5200), 'sensor.bat': st(-1500), 'sensor.load': st(900), 'sensor.grid': st(-2800), 'sensor.ev': st(7400), 'sensor.ev_soc': st(54, '%') }));
+  assert.equal(c.$('vg'), '4.6 kW', 'grid node = main meter');
+  assert.equal(c.$('vgi'), '2.8 kW', 'inverter grid port on its own segment');
+  assert.equal(c.$('vl'), '900 W', 'home unchanged');
+  assert.equal(g(c, 'fg').getAttribute('class'), 'fa fr', 'meter imports');
+  assert.equal(g(c, 'fgi').getAttribute('class'), 'fa fL', 'inverter exports onto the bus');
+  assert.equal(g(c, 'fe').getAttribute('class'), 'fa fd');
+  assert.equal(g(c, 'fe').getAttribute('stroke'), 'var(--red)', 'grid gives most of it');
+  assert.equal(g(c, 'nEV').getAttribute('transform'), 'translate(-373,2)');
+  const cfe = g(c, 'cfe');
+  if (cfe) {
+    const cols = [...cfe.children].map(n => n.getAttribute('stroke'));
+    assert.ok(cols.includes('var(--green)') && cols.includes('var(--red)'), 'EV chevrons split by source');
+  }
+  noJunk(c.text(), 'ev bus');
+  assert.deepEqual(c.errors, []);
+  c.close();
+
+  // a main meter sensor wins over grid + EV
+  const m = mount({ ...bus, grid_meter: 'sensor.meter' }, ok({ 'sensor.grid': st(-2800), 'sensor.ev': st(7400), 'sensor.meter': st(4500) }));
+  assert.equal(m.$('vg'), '4.5 kW');
+  m.close();
+
+  // inverter covers the whole EV and still exports: meter exports, EV line all from the inverter
+  const x = mount(bus, ok({ 'sensor.grid': st(-5000), 'sensor.ev': st(2000) }));
+  assert.equal(x.$('vg'), '3.0 kW');
+  assert.equal(g(x, 'fg').getAttribute('class'), 'fa fL');
+  assert.equal(g(x, 'fe').getAttribute('stroke'), 'var(--green)');
+  x.close();
+
+  // V2G: a negative EV reading flows back to the bus
+  const v = mount(bus, ok({ 'sensor.grid': st(0), 'sensor.ev': st(-3000) }));
+  assert.equal(g(v, 'fe').getAttribute('class'), 'fa fu');
+  assert.equal(v.$('vg'), '3.0 kW');
+  v.close();
+
+  // without an EV sensor the option changes nothing
+  const n = mount({ ...FULL, ev_position: 'upstream_bus' }, ok({ 'sensor.grid': st(-2800) }));
+  assert.equal(g(n, 'fgi'), null);
+  assert.equal(n.$('vg'), '2.8 kW');
+  n.close();
+});
+
 test('energy chart draws grid export below the zero line', () => {
   const c = mount({ ...FULL, energy_chart: 'bottom', solar_forecast: false }, ok());
   const N = 96, ser = f => Array.from({ length: N }, (_, k) => (k < 60 ? f(k) : null));
