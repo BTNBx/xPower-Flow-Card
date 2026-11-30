@@ -1,3 +1,8 @@
+## v1.3.82
+
+- EV charger on the grid side (#58): with `ev_position: upstream_bus` the EV hangs from a junction on the grid line, between the main meter and the inverter, instead of from the home. The EV line splits into what comes from the inverter (green) and from the grid (red). `grid` stays the inverter's grid port; the grid node shows the main meter, taken from the new `grid_meter` sensor or worked out as `grid` + EV. Default `inverter` keeps the layout as it was
+- EV node: bigger car, with its values closer under it and the power in the text colour, in both positions
+
 ## v1.3.81
 
 - Numbers use tabular figures, so live values no longer shift sideways as their digits change
