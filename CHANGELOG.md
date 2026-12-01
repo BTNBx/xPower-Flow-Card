@@ -1,3 +1,7 @@
+## v1.3.83
+
+- `grid_meter_polarity` (#58): sign of the main meter sensor, set apart from `grid_polarity` for when the two sensors use opposite signs. Empty keeps following `grid_polarity`
+
 ## v1.3.82
 
 - EV charger on the grid side (#58): with `ev_position: upstream_bus` the EV hangs from a junction on the grid line, between the main meter and the inverter, instead of from the home. The EV line splits into what comes from the inverter (green) and from the grid (red). `grid` stays the inverter's grid port; the grid node shows the main meter, taken from the new `grid_meter` sensor or worked out as `grid` + EV. Default `inverter` keeps the layout as it was

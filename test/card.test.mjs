@@ -432,6 +432,12 @@ test('EV on the grid side: junction on the grid line, meter on the grid node, EV
   assert.equal(m.$('vg'), '4.5 kW');
   m.close();
 
+  // meter sensor with the opposite sign to grid: its own polarity
+  const mp = mount({ ...bus, grid_meter: 'sensor.meter', grid_meter_polarity: 'negative' }, ok({ 'sensor.grid': st(-2800), 'sensor.ev': st(7400), 'sensor.meter': st(-4500) }));
+  assert.equal(mp.$('vg'), '4.5 kW');
+  assert.equal(g(mp, 'fg').getAttribute('class'), 'fa fr', 'meter imports');
+  mp.close();
+
   // inverter covers the whole EV and still exports: meter exports, EV line all from the inverter
   const x = mount(bus, ok({ 'sensor.grid': st(-5000), 'sensor.ev': st(2000) }));
   assert.equal(x.$('vg'), '3.0 kW');

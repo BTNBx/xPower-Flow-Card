@@ -244,6 +244,7 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `ev_power`, `ev_soc`, `daily_ev` | | EV charger node (power, car SOC, today's energy) |
 | `ev_position` | `inverter` | Where the EV charger is wired. `inverter`: behind the inverter, the EV hangs from the home. `upstream_bus`: on the grid side, between the main meter and the inverter; the EV hangs from a junction on the grid line and its line shows how much comes from the inverter and how much from the grid (#58) |
 | `grid_meter` | | Main grid meter power, for `ev_position: upstream_bus`. `grid` is then the inverter's grid port. Without it the meter is worked out as `grid` + EV |
+| `grid_meter_polarity` | | Sign of `grid_meter`: `positive` = positive when importing, `negative` = negative when importing. Empty follows `grid_polarity` |
 | `backup_power`, `backup_name`, `backup_icon` | | Backup / EPS port loads: own node and flow from the inverter (`backup_icon`: `mdi:…` or an image) |
 | `backup_in_load` | `true` | The `load` sensor already includes the backup loads, so the home shows the rest. Set `false` if `load` measures only the grid-side loads |
 | `extra1_power` … `extra6_power` | | Extra consumers, see [Extra consumption nodes](#extra-consumption-nodes) |
