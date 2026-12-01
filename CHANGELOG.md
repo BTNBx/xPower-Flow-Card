@@ -1,3 +1,7 @@
+## v1.3.84
+
+- Grid node: new default icon, a power plant with a striped chimney (`grid_icon` still overrides it)
+
 ## v1.3.83
 
 - `grid_meter_polarity` (#58): sign of the main meter sensor, set apart from `grid_polarity` for when the two sensors use opposite signs. Empty keeps following `grid_polarity`

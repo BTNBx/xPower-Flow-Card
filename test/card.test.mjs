@@ -326,7 +326,7 @@ test('custom icons: mdi via ha-icon, images, extras, editor keeps them (#44)', a
   assert.equal(w.document.querySelectorAll('ha-icon').length, 0, 'helper icons are removed');
   // defaults untouched
   const d = mount(FULL, ok());
-  assert.ok(d.el.shadowRoot.querySelector('#gridIcon path[d^="M32 4"]'));
+  assert.ok(d.el.shadowRoot.querySelector('#gridIcon path[d^="M6 34"]'));
   assert.ok(d.el.shadowRoot.getElementById('ivbar'));
   d.close();
 });
