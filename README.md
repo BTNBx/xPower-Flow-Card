@@ -13,7 +13,9 @@
 <p align="center">A power flow visualization card for solar hybrid inverters in Home Assistant. Single file, no dependencies.</p>
 
 
-![xPower Flow Card](demo.gif)
+<p align="center">
+  <img src="assets/screenshot.png" alt="xPower Flow Card" width="440">
+</p>
 
 ## Supported Inverters
 
