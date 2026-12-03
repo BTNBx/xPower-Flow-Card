@@ -1,5 +1,8 @@
-![Downloads](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github)
-![Latest](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/latest/total?label=latest&color=00A4DC)
+[![Release](https://img.shields.io/github/v/release/BTNBx/xPower-Flow-Card?label=version&color=00A4DC)](https://github.com/BTNBx/xPower-Flow-Card/releases)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+[![Downloads](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github)](https://github.com/BTNBx/xPower-Flow-Card/releases)
+[![License](https://img.shields.io/github/license/BTNBx/xPower-Flow-Card?color=00A4DC)](LICENSE)
 
 ![xPower Flow Card](demo.gif)
 
