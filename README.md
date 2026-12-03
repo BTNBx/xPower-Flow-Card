@@ -1,4 +1,4 @@
-xPower Flow Card
+<h1 align="center">xPower Flow Card</h1>
 
 <p align="center">
   <a href="https://github.com/BTNBx/xPower-Flow-Card/releases"><img src="https://img.shields.io/github/v/release/BTNBx/xPower-Flow-Card?label=version&color=00A4DC" alt="Release"></a>
@@ -7,6 +7,8 @@ xPower Flow Card
   <a href="https://github.com/BTNBx/xPower-Flow-Card/releases"><img src="https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/BTNBx/xPower-Flow-Card?color=00A4DC" alt="License"></a>
 </p>
+
+<p align="center">A power flow visualization card for solar hybrid inverters in Home Assistant. Single file, no dependencies.</p>
 
 ![xPower Flow Card](demo.gif)
 
