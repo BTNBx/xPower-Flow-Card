@@ -1,4 +1,5 @@
 ![Downloads](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github)
+![Latest](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/latest/total?label=latest&color=00A4DC)
 
 ![xPower Flow Card](demo.gif)
 
