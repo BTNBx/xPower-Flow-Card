@@ -27,3 +27,7 @@ jobs:
         run: node --check xpower-flow-card.js
       - name: Unit tests
         run: npm test
+      - name: Unit tests on the minified build
+        run: |
+          npm run build
+          XPF_SRC=dist/xpower-flow-card.js npm test

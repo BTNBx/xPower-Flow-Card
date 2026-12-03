@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
-const src = readFileSync(new URL('../xpower-flow-card.js', import.meta.url), 'utf8');
+// XPF_SRC=dist/xpower-flow-card.js runs the same tests on the minified release file
+const src = readFileSync(process.env.XPF_SRC || new URL('../xpower-flow-card.js', import.meta.url), 'utf8');
 
 // Legacy option names still accepted from YAML and mapped to current ones in setConfig
 const ALIASES = new Set([
@@ -80,7 +81,7 @@ const noJunk = (t, why) => assert.doesNotMatch(t, /NaN|undefined|Infinity|null|\
 
 // ── Config ───────────────────────────────────────────
 
-test('every option the card reads is in DEFAULTS (otherwise setConfig drops it, #29)', () => {
+test('every option the card reads is in DEFAULTS (otherwise setConfig drops it, #29)', { skip: !!process.env.XPF_SRC && 'reads the source, not the build' }, () => {
   const { DEFAULTS, w } = boot();
   const read = new Set();
   for (const m of src.matchAll(/\b(?:c|this\._c|this\._config|cfg)\.([a-z][a-z0-9_]*)/g)) read.add(m[1]);
@@ -803,5 +804,43 @@ test('version is the same in the card, package.json and the changelog', () => {
   assert.equal(JSON.parse(root('package.json')).version, V);
   assert.equal(JSON.parse(root('package-lock.json')).version, V);
   assert.match(root('CHANGELOG.md'), new RegExp('^## v' + V.replace(/\./g, '\\.') + '\\n'));
-  assert.match(src, new RegExp('\\n## v' + V.replace(/\./g, '\\.') + '\\n'), 'changelog block inside the card');
+  if (!process.env.XPF_SRC) assert.match(src, new RegExp('\\n## v' + V.replace(/\./g, '\\.') + '\\n'), 'changelog block inside the card');
+});
+
+test('chart history is read over the websocket (compressed states) and fills the series', async () => {
+  const calls = [];
+  const mid = new Date(); mid.setHours(0, 0, 0, 0);
+  const t1 = mid.getTime() / 1000 + 3600, t2 = t1 + 1800;
+  const callWS = async m => {
+    calls.push(m.type);
+    if (m.type === 'history/history_during_period') {
+      assert.deepEqual([m.minimal_response, m.no_attributes, m.significant_changes_only], [true, true, true]);
+      return { 'sensor.solar': [{ s: '1000', lu: t1 }, { s: '2000', lu: t2 + 5, lc: t2 }], 'sensor.load': [{ s: '500', lu: t1 }] };
+    }
+    return {};
+  };
+  const callApi = async () => { calls.push('rest'); return []; };
+  const m = mount({ ...FULL, solar_forecast: false }, ok(), { hass: { callWS, callApi } });
+  await m.el._loadHistory();
+  assert.ok(calls.includes('history/history_during_period'));
+  assert.ok(!calls.includes('rest'), 'no REST history call');
+  const H = m.el._hist;
+  assert.ok(H.solar && H.solar.some(v => v > 0), 'solar series filled');
+  assert.ok(H.load && H.load.some(v => v > 0), 'load series filled');
+  noJunk(m.text(), 'after history');
+});
+
+test('resize redraws once per frame and only when the card size changes', () => {
+  const m = mount(FULL, ok());
+  const w = m.el.ownerDocument.defaultView;
+  let n = 0; const orig = m.el._drawSparks.bind(m.el); m.el._drawSparks = () => { n++; orig(); };
+  let q = []; w.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+  const cd = m.el.shadowRoot.getElementById('xcard');
+  let W = 400; Object.defineProperty(cd, 'clientWidth', { get: () => W, configurable: true });
+  m.el._rzK = undefined;
+  m.el._onRz(); m.el._onRz(); m.el._onRz();
+  assert.equal(q.length, 1, 'one frame queued for a burst of resizes');
+  q.shift()(0); assert.equal(n, 1);
+  m.el._onRz(); q.shift()(0); assert.equal(n, 1, 'same size: no redraw');
+  W = 380; m.el._onRz(); q.shift()(0); assert.equal(n, 2, 'new size: redraw');
 });
