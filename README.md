@@ -9,6 +9,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/BTNBx/xPower-Flow-Card?color=00A4DC" alt="License"></a>
 </p>
 
+![Downloads](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github)
+![Latest](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/latest/total?label=latest&color=00A4DC)
+
 <p align="center">A power flow visualization card for solar hybrid inverters in Home Assistant. Single file, no dependencies.</p>
 
 ![xPower Flow Card](demo.gif)
