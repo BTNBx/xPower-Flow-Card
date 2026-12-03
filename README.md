@@ -1,4 +1,4 @@
-xPower-Flow-Card
+xPower Flow Card
 
 <p align="center">
   <a href="https://github.com/BTNBx/xPower-Flow-Card/releases"><img src="https://img.shields.io/github/v/release/BTNBx/xPower-Flow-Card?label=version&color=00A4DC" alt="Release"></a>
