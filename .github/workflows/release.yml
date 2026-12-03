@@ -42,6 +42,12 @@ jobs:
           node --check xpower-flow-card.js
           npm test
 
+      # Minified build, attached to the release: HACS installs the release asset before the file in the repo root
+      - name: Build minified file
+        run: |
+          npm run build
+          XPF_SRC=dist/xpower-flow-card.js npm test
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -49,3 +55,4 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
+          files: dist/xpower-flow-card.js

@@ -1,10 +1,16 @@
 // xPower Flow Card — Modern power flow card for solar hybrid inverters
 // Copyright (C) 2025 BTNBx — MIT License
-const V='1.3.84';
+const V='1.3.85';
 
 /* ═══════════════════════════════════════
    CHANGELOG — full history in CHANGELOG.md
    ═══════════════════════════════════════
+## v1.3.85
+
+- Smaller download: releases now carry a minified card file (about 13% less to load), which HACS installs instead of the readable source
+- Resizing (rotating the phone, opening the sidebar) redraws the charts and the frame at most once per frame, and only when the card size really changed
+- Chart history is read over Home Assistant's open websocket instead of a separate HTTP request every 5 minutes
+
 ## v1.3.84
 
 - Grid node: new default icon, a power plant with a striped chimney (`grid_icon` still overrides it)
@@ -963,12 +969,12 @@ connectedCallback(){
   if(!this._c.compact&&!this._histTimer)this._histTimer=setInterval(()=>{if(this._h&&!document.hidden&&this._vis&&Date.now()-this._histLastLoad>=HIST_INTERVAL-5000)this._loadHistory();},HIST_INTERVAL);
   // Pause animations + skip updates while scrolled out of view
   if(!this._io&&'IntersectionObserver' in window){this._io=new IntersectionObserver(en=>{const v=en[en.length-1].isIntersecting;if(v===this._vis)return;this._vis=v;this.classList.toggle('off',!v);if(v&&this._h)this._schedule();},{threshold:0});this._io.observe(this);}
-  if(!this._ro&&'ResizeObserver' in window){this._ro=new ResizeObserver(()=>{this._ringPath();this._drawSparks();});const cd=this._$('xcard');if(cd)this._ro.observe(cd);}
+  if(!this._ro&&'ResizeObserver' in window){this._ro=new ResizeObserver(()=>this._onRz());const cd=this._$('xcard');if(cd)this._ro.observe(cd);}
   this._ringKey='';this._ringPath();
 }
 
 disconnectedCallback(){
-  clearTimeout(this._auT);clearTimeout(this._srT);
+  clearTimeout(this._auT);clearTimeout(this._srT);if(this._rzRaf){cancelAnimationFrame(this._rzRaf);this._rzRaf=null;}
   if(this._ro){this._ro.disconnect();this._ro=null;}
   document.removeEventListener('visibilitychange',this._onVis);
   if(this._mq&&this._mq.removeEventListener)this._mq.removeEventListener('change',this._onMq);
@@ -1074,11 +1080,11 @@ async _loadHistory(){if(this._histLoading||!this._h)return;const c=this._c;if(c.
 const now=Date.now(),i0=Math.floor(this._mid()/HIST_SLOT),w0=i0*HIST_SLOT,key=this._histKey();
 let hs=this._hs;if(!hs||hs.key!==key||hs.until<w0||hs.until>now)hs={key,until:0,e:{}};
 const full=!hs.until,from=full?w0:hs.until-60000;
-const res=await this._h.callApi('GET','history/period/'+encodeURIComponent(new Date(from).toISOString())+'?filter_entity_id='+encodeURIComponent(ids.join(','))+'&minimal_response&no_attributes&significant_changes_only');
-if(!Array.isArray(res))return;if(this._histKey()!==key){this._histLastLoad=0;return;}
+const res=await this._h.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:true});
+if(!res||typeof res!=='object')return;if(this._histKey()!==key){this._histLastLoad=0;return;}
 const typ=id=>id===c.soc?'soc':id===c.grid?'grid':id===c.battery?'bat':'abs';
-for(const series of res){const id=series&&series.length&&series[0].entity_id;if(!id)continue;const ty=typ(id),f=ty==='soc'?1:this._pf(id);const E=hs.e[id]||(hs.e[id]={v:null,t:w0,n:0,s:{}});
-for(const p of series){let t=Date.parse(p.last_changed||p.last_updated);if(isNaN(t))continue;if(t<E.t){if(E.n)continue;t=E.t;}const v=parseFloat(p.state);this._hAdd(E,t,w0);E.t=t;E.v=isNaN(v)?null:ty==='abs'?Math.abs(v)*f:ty==='soc'?v:this._norm(v*f,ty);E.n++;}}
+for(const id in res){const series=res[id];if(!Array.isArray(series)||!series.length)continue;const ty=typ(id),f=ty==='soc'?1:this._pf(id);const E=hs.e[id]||(hs.e[id]={v:null,t:w0,n:0,s:{}});
+for(const p of series){let t=(p.lc!==undefined?p.lc:p.lu)*1000;if(isNaN(t))continue;if(t<E.t){if(E.n)continue;t=E.t;}const v=parseFloat(p.s);this._hAdd(E,t,w0);E.t=t;E.v=isNaN(v)?null:ty==='abs'?Math.abs(v)*f:ty==='soc'?v:this._norm(v*f,ty);E.n++;}}
 for(const id in hs.e){const sl=hs.e[id].s;for(const i in sl)if(+i<i0)delete sl[i];}
 hs.until=now;this._hs=hs;this._histT0=w0;
 const ser=(e,raw)=>e&&hs.e[e]?this._hSeries(hs.e[e],i0,now,raw):null;
@@ -1230,7 +1236,7 @@ ${this._xci(3)}
 </g>
 ${this._xdown()}
 </g></svg>
-<div class="xch" id="chB">${this._chMk('bottom')}</div></ha-card>`;this._setupCharts();this._setupClicks();this._ciLoad();this._drawSparks();this._ringPath();requestAnimationFrame(()=>this._ringPath());if(this._ro)this._ro.disconnect();if('ResizeObserver' in window){this._ro=new ResizeObserver(()=>{this._ringPath();this._drawSparks();});const cd=this._$('xcard');if(cd)this._ro.observe(cd);}}
+<div class="xch" id="chB">${this._chMk('bottom')}</div></ha-card>`;this._setupCharts();this._setupClicks();this._ciLoad();this._drawSparks();this._ringPath();requestAnimationFrame(()=>this._ringPath());if(this._ro)this._ro.disconnect();if('ResizeObserver' in window){this._ro=new ResizeObserver(()=>this._onRz());const cd=this._$('xcard');if(cd)this._ro.observe(cd);}}
 
 _$(id){let c=this._elc;if(!c)c=this._elc={};let el=c[id];if(el&&el.isConnected)return el;el=this.shadowRoot.getElementById(id);c[id]=el;return el;}
 _rsv(){const c=this._c;const v=c.reserve_entity?this._gv(c.reserve_entity):null;return v!==null&&!isNaN(v)?v:(c.shutdown_soc??20);}
@@ -1245,6 +1251,8 @@ _tween(id,target,fmt){const el=this._$(id);if(!el)return;if(target===null||(this
 _twStep(t){this._twRaf=null;const q=this._twq;let live=false;for(const id in q){const w=q[id];let k=Math.min(1,(t-w.t0)/600);k=1-Math.pow(1-k,3);this._st(w.el,w.fmt(w.from+(w.to-w.from)*k));if(k<1)live=true;else{this._twv[id]=w.to;delete q[id];}}if(live)this._twRaf=requestAnimationFrame(t2=>this._twStep(t2));}
 _chMk(pos){const c=this._c,L=this._lang;let o='';const box=(k,lbl,rt)=>'<div class="cbx" id="cx'+k+'"><div class="chd"><span class="chl">'+lbl+'</span><span class="chv" id="cv'+k+'"></span>'+(rt||'<span class="chl gh" aria-hidden="true">'+lbl+'</span>')+'</div><svg class="csv" id="cs'+k+'" role="img" aria-label="'+lbl+'"><g id="cg'+k+'"></g><line id="cc'+k+'" y1="2" y2="59" stroke="var(--t3)" stroke-width="1" opacity="0" /><g id="cd'+k+'"></g></svg></div>';if((c.energy_chart||'bottom')===pos)o+=box('E',L.today||'TODAY');if((c.battery_chart||'off')===pos)o+=box('B',L.battery,'<span class="chk" id="ckB"></span>');return o;}
 _cGeo(svg){const W=Math.max(120,Math.round(svg.clientWidth||svg.getBoundingClientRect().width||300)),H=Math.max(84,Math.min(170,Math.round(W*0.15))),T0=16,B0=H-11,L0=22,n=HIST_POINTS;if(svg.style.height!==H+'px')svg.style.height=H+'px';const cl=svg.querySelector('line[id^="cc"]');if(cl)cl.setAttribute('y2',B0);return {W,H,T0,B0,L0,n,X:i=>L0+(i+0.5)/n*(W-L0)};}
+// Resize: one redraw per frame, and only when the card size really changed
+_onRz(){if(this._rzRaf)return;this._rzRaf=requestAnimationFrame(()=>{this._rzRaf=null;const cd=this._$('xcard');if(!cd)return;const k=cd.clientWidth+'x'+cd.clientHeight;if(k===this._rzK)return;this._rzK=k;this._ringPath();this._drawSparks();});}
 _drawSparks(){this._drawChartE();this._drawChartB();this._chHead();}
 _drawChartE(){const svg=this._$('csE'),g=this._$('cgE');if(!svg||!g)return;const G=this._cGeo(svg);const {W,H,T0,B0,L0,n,X}=G;svg.setAttribute('viewBox','0 0 '+W+' '+H);const Hh=this._hist||{},off=this._chOffSet(),S=off.has('s')?[]:Hh.solar||[],Ld=off.has('l')?[]:Hh.load||[],Gr=off.has('g')?[]:Hh.grid||[],F=off.has('f')?[]:this._fc||[];let mx=1000,mn=0;for(const a of [S,Ld,Gr,F])for(const v of a)if(v>mx)mx=v;for(const v of Gr)if(v!==null&&v<mn)mn=v;const step=mx-mn>6000?2000:1000;mx=Math.ceil(mx/step)*step;mn=mn<-1?-Math.ceil(-mn/step)*step:0;const Y=v=>B0-(v-mn)/(mx-mn)*(B0-T0),Z=Y(0);G.Y=Y;G.mx=mx;G.mn=mn;this._cgE=G;
 const gr=(id,c,op)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:'+c+';stop-opacity:'+(op||0.32)+'"/><stop offset="1" style="stop-color:'+c+';stop-opacity:0"/></linearGradient>';

@@ -1,3 +1,9 @@
+## v1.3.85
+
+- Smaller download: releases now carry a minified card file (about 13% less to load), which HACS installs instead of the readable source
+- Resizing (rotating the phone, opening the sidebar) redraws the charts and the frame at most once per frame, and only when the card size really changed
+- Chart history is read over Home Assistant's open websocket instead of a separate HTTP request every 5 minutes
+
 ## v1.3.84
 
 - Grid node: new default icon, a power plant with a striped chimney (`grid_icon` still overrides it)

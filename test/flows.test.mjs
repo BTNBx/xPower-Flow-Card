@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // Load the card in a sandbox with just enough browser stubs to evaluate the top level
-const src = readFileSync(new URL('../xpower-flow-card.js', import.meta.url), 'utf8');
+// XPF_SRC=dist/xpower-flow-card.js runs the same tests on the minified release file
+const src = readFileSync(process.env.XPF_SRC || new URL('../xpower-flow-card.js', import.meta.url), 'utf8');
 const ctx = {
   HTMLElement: class {},
   customElements: { define() {}, get() {} },
