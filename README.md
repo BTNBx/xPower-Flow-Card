@@ -1,3 +1,5 @@
+xPower-Flow-Card
+
 <p align="center">
   <a href="https://github.com/BTNBx/xPower-Flow-Card/releases"><img src="https://img.shields.io/github/v/release/BTNBx/xPower-Flow-Card?label=version&color=00A4DC" alt="Release"></a>
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-41BDF5?logo=homeassistantcommunitystore&logoColor=white" alt="HACS"></a>
