@@ -1,8 +1,4 @@
-![Last commit](https://img.shields.io/github/last-commit/BTNBx/REPO?label=last%20commit)
-![CI](https://img.shields.io/github/actions/workflow/status/BTNBx/REPO/ci.yml?label=CI)
-![Jellyfin](https://img.shields.io/badge/Jellyfin-12.1%2B-00A4DC?logo=jellyfin&logoColor=white)
-![Downloads](https://img.shields.io/github/downloads/BTNBx/REPO/total?label=downloads)
-![License](https://img.shields.io/github/license/BTNBx/REPO?label=license)
+![Downloads](https://img.shields.io/github/downloads/BTNBx/xPower-Flow-Card/total?label=downloads&color=00A4DC&logo=github)
 
 ![xPower Flow Card](demo.gif)
 
