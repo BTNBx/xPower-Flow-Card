@@ -14,7 +14,7 @@
 
 
 <p align="center">
-  <img src="assets/screenshot.png" alt="xPower Flow Card" width="600">
+  <img src="assets/screenshot.png" alt="xPower Flow Card">
 </p>
 
 ## Supported Inverters
