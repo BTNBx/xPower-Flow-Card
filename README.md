@@ -64,7 +64,7 @@ Select your brand in the visual editor. Entities and polarity are configured aut
 * Custom colours (`colors:`) and custom icons (`mdi:…` or your own images)
 * Compact mode (diagram only), adjustable font size, MPPT text size, flow size and length
 * Sections view: set the rows in the card's layout options and it fills the cell, the diagram scales to fit
-* Respects `prefers-reduced-motion`; animations pause when the card is off screen
+* Respects `prefers-reduced-motion` (or `animations: off`); animations pause when the card is off screen and on idle flows
 
 **Other**
 * 9 languages (Portuguese, English, German, French, Spanish, Italian, Dutch, Polish, Swedish), following Home Assistant's language by default
@@ -191,7 +191,7 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `frequency` | preset | Grid frequency |
 | `grid_status` | preset | On-grid / off-grid entity (status dot and inverter bar) |
 | `battery_voltage`, `battery_temperature`, `temperature` | preset | Battery voltage and temperature, inverter temperature |
-| `daily_solar`, `daily_import`, `daily_export`, `daily_load`, `daily_charge`, `daily_discharge` | preset | Today's energy (Wh, kWh or MWh are converted to kWh) |
+| `daily_solar`, `daily_import`, `daily_export`, `daily_load`, `daily_charge`, `daily_discharge` | preset | Today's energy (Wh, kWh or MWh are converted to kWh). When a sensor is not set or not found, it is worked out from today's chart history |
 | `bat_polarity` | preset | `negative` = battery power is negative when charging, `positive` = positive when charging |
 | `grid_polarity` | preset | `positive` = grid power is positive when importing, `negative` = negative when importing |
 | `grid_threshold` | `0` | Grid power below this (W) is shown as 0 |
@@ -226,7 +226,7 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `animations` | `auto` | `auto` (off when the system asks for reduced motion) or `always` |
+| `animations` | `auto` | `auto` (off when the system asks for reduced motion), `always` or `off` (no animations, e.g. for wall tablets) |
 | `flow_style` | `chevron` | `chevron` or `comet` |
 | `flow_speed` | `proportional` | `proportional` (each flow by its own power) or `synced` (all flows in step) |
 | `flow_density` | `power` | Chevron count follows the power (`power`) or every pulse is shown (`full`) |
@@ -270,7 +270,7 @@ Change the main colours from YAML (no card-mod needed). Any CSS colour works; co
 
 ```yaml
 colors:
-  solar: '#66BB6A'        # solar node, solar flows and charging
+  solar: '#66BB6A'        # solar node, solar flows and charging (battery fill, EV)
   battery: '#FFA726'      # battery value and discharge
   grid: '#EF5350'         # grid node and grid import
   load: '#26C6DA'         # home node and consumers

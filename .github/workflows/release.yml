@@ -48,11 +48,20 @@ jobs:
           npm run build
           XPF_SRC=dist/xpower-flow-card.js npm test
 
+      # Release notes: this version's section of CHANGELOG.md (HACS shows them in the update dialog)
+      - name: Release notes
+        run: |
+          awk -v h="## $GITHUB_REF_NAME" '$0==h{f=1;next} /^## v/{if(f)exit} f' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::No $GITHUB_REF_NAME section in CHANGELOG.md"
+            exit 1
+          fi
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           name: xPower Flow Card ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
+          body_path: release-notes.md
           draft: false
           prerelease: false
           files: dist/xpower-flow-card.js
