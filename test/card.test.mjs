@@ -336,6 +336,7 @@ test('colors option sets the --xpf-* properties; light theme texts follow the th
   const c = mount({ ...FULL, colors: { solar: '#123456', text: ' #222 ', background: 'rgb(240,240,240)', grid: 'red;x:1', bogus: '#fff' } }, ok());
   const v = n => c.el.style.getPropertyValue(n);
   assert.equal(v('--xpf-green'), '#123456', 'solar colour is the green token');
+  assert.equal(v('--xpf-charge'), '#123456', 'solar colour also sets the charging green');
   assert.equal(v('--xpf-text'), '#222');
   assert.equal(v('--xpf-bg'), 'rgb(240,240,240)');
   assert.equal(v('--xpf-grid'), '', 'unsafe value ignored');
@@ -344,7 +345,7 @@ test('colors option sets the --xpf-* properties; light theme texts follow the th
   c.el.setConfig({ ...FULL, colors: { battery: '#abcdef' } });
   assert.equal(v('--xpf-solar'), '#abcdef');
   assert.equal(v('--xpf-orange'), '#abcdef');
-  for (const id of ['bpe', 'bp']) assert.match(c.el.shadowRoot.getElementById(id).getAttribute('style'), /fill:var\(--t1\)/);
+  assert.match(c.el.shadowRoot.getElementById('bpe').getAttribute('style'), /fill:var\(--t1\)/);
   assert.doesNotMatch(c.el.shadowRoot.querySelector('style').textContent, /\.il\{fill:rgba\(255/);
   c.close();
 });
@@ -750,7 +751,7 @@ test('numbers follow the Home Assistant number format; costs read naturally', ()
   d.close();
 });
 
-test('colors option also reaches the inverter LEDs, the grid dot and the home line gradient', () => {
+test('colors option also reaches the inverter LEDs and bar, the grid dot, the home line gradient and the charging battery', () => {
   const c = mount({ ...FULL, grid_status: 'binary_sensor.g' }, ok({ 'sensor.grid': st(400), 'binary_sensor.g': { state: 'on', attributes: {} } }));
   const at = (id, a) => c.el.shadowRoot.getElementById(id).getAttribute(a);
   assert.equal(at('led1', 'fill'), 'var(--green)');
@@ -758,6 +759,10 @@ test('colors option also reaches the inverter LEDs, the grid dot and the home li
   assert.equal(at('gsd', 'fill'), 'var(--green)');
   assert.equal(at('hs0', 'stop-color'), 'var(--green)');
   assert.equal(at('hs4', 'stop-color'), 'var(--red)');
+  assert.equal(at('ivbar', 'fill'), 'var(--green)', 'inverter bar: same colours as the grid dot');
+  assert.equal(at('bl', 'fill'), 'var(--charge)', 'battery fill while charging');
+  assert.equal(at('brt', 'fill'), 'var(--charge)', 'time to full');
+  assert.match(c.el.shadowRoot.querySelector('style').textContent, /--charge:var\(--xpf-charge,#4CD964\)/, 'default charging green unchanged');
   c.close();
 });
 
@@ -843,4 +848,86 @@ test('resize redraws once per frame and only when the card size changes', () => 
   q.shift()(0); assert.equal(n, 1);
   m.el._onRz(); q.shift()(0); assert.equal(n, 1, 'same size: no redraw');
   W = 380; m.el._onRz(); q.shift()(0); assert.equal(n, 2, 'new size: redraw');
+});
+
+// ── v1.3.86 ──────────────────────────────────────────
+
+test('HACS installs the release file (hacs.json does not set content_in_root)', () => {
+  const h = JSON.parse(readFileSync(new URL('../hacs.json', import.meta.url), 'utf8'));
+  assert.equal(h.filename, 'xpower-flow-card.js');
+  assert.ok(!h.content_in_root, 'content_in_root makes HACS skip the release asset and install the source from the repo root');
+});
+
+test('backup loads: the home trend arrow sits by the home value shown', () => {
+  const c = mount({ ...FULL, backup_power: 'sensor.bk' }, ok({ 'sensor.bk': st(1150), 'sensor.load': st(1200) }));
+  assert.equal(c.$('vl'), '50 W');
+  const w = c.el._mw('50 W');
+  assert.equal(c.el.shadowRoot.getElementById('al').getAttribute('transform'), 'translate(' + (434 - w / 2 - 11).toFixed(1) + ',268)');
+  c.close();
+});
+
+test('daily labels: history when no daily sensor, left out with neither, -- when the sensor is unavailable', async () => {
+  const cfg = { preset: 'custom', language: 'en', solar: 'sensor.solar', battery: 'sensor.bat', grid: 'sensor.grid', load: 'sensor.load', soc: 'sensor.soc', solar_forecast: false };
+  const a = mount(cfg, ok());
+  for (const id of ['ds', 'dl', 'dg', 'db']) assert.equal(a.$(id), '', id + ': no sensor and no history, left out');
+  a.close();
+  const b = mount({ ...cfg, daily_solar: 'sensor.d_sol', daily_load: 'sensor.not_here' }, ok({ 'sensor.d_sol': st('unavailable') }));
+  assert.equal(b.$('ds'), '▸ --', 'sensor in HA but unavailable');
+  assert.equal(b.$('dl'), '', 'sensor not in HA and no history');
+  b.close();
+  const mid = new Date(); mid.setHours(0, 0, 0, 0);
+  const now = { t: mid.getTime() + 6 * 3600000 }, t1 = mid.getTime() / 1000 + 60;
+  const hist = { 'sensor.solar': [{ s: '2000', lu: t1 }], 'sensor.load': [{ s: '1000', lu: t1 }], 'sensor.grid': [{ s: '-500', lu: t1 }], 'sensor.bat': [{ s: '-400', lu: t1 }] };
+  const callWS = async m => (m.type === 'history/history_during_period' ? hist : {});
+  const c = mount({ ...cfg, daily_load: 'sensor.not_here' }, ok(), { now, hass: { callWS } });
+  await c.el._loadHistory();
+  c.set(ok());
+  assert.match(c.$('ds'), /^▸ \d+\.\d kWh$/, 'solar from history');
+  assert.match(c.$('dl'), /^▸ \d+\.\d kWh$/, 'load sensor not in HA: from history');
+  assert.match(c.$('dg'), /^▾ 0\.0 kWh ▴ [1-9]\d*\.\d kWh$/, 'import and export from the grid history');
+  assert.match(c.$('db'), /^▾ [1-9]\d*\.\d kWh ▴ 0\.0 kWh$/, 'charge and discharge from the battery history');
+  noJunk(c.text(), 'daily from history');
+  c.close();
+});
+
+test('language on automatic: the card is drawn once on load, in the page language', () => {
+  const { w } = boot();
+  w.document.documentElement.lang = 'pt';
+  const el = w.document.createElement('xpower-flow-card');
+  el.setConfig({ preset: 'deye' });
+  w.document.body.appendChild(el);
+  const card = el.shadowRoot.getElementById('xcard');
+  assert.match(el.shadowRoot.textContent, /CASA/);
+  el.hass = { states: {}, themes: { darkMode: true }, language: 'pt', locale: { language: 'pt' }, callWS: async () => ({}) };
+  assert.equal(el.shadowRoot.getElementById('xcard'), card, 'not drawn again when hass arrives');
+});
+
+test('idle flows: chevrons pause unless the flows are synced', () => {
+  const c = mount(FULL, ok());
+  assert.match(c.el.shadowRoot.querySelector('style').textContent, /:host\(:not\(\.sync\)\) \.cvg\[opacity="0"\] \.cv\{animation-play-state:paused\}/);
+  assert.ok(!c.el.classList.contains('sync'));
+  c.el.setConfig({ ...FULL, flow_speed: 'synced' });
+  assert.ok(c.el.classList.contains('sync'), 'synced flows keep their phase: nothing paused');
+  c.close();
+});
+
+test('animations: off stops the motion whatever the system setting', () => {
+  const c = mount({ ...FULL, animations: 'off' }, ok());
+  assert.ok(c.el.classList.contains('rm'));
+  c.el._tween('vs', 3000, v => c.el._fmt(v));
+  assert.equal(c.$('vs'), '3.0 kW', 'value set at once, no count-up');
+  assert.deepEqual(Object.keys(c.el._twq), []);
+  c.el.setConfig({ ...FULL, animations: 'always' });
+  assert.ok(!c.el.classList.contains('rm'));
+  c.close();
+  const e = editor({ type: TYPE, preset: 'deye', animations: 'off' });
+  assert.equal(e.field('anim').value, 'off');
+  assert.equal(e.change('anim', 'auto').animations, undefined, 'auto is the default, not written');
+});
+
+test('power just under 1 kW reads 1.0 kW once rounded', () => {
+  const c = mount(FULL, ok());
+  assert.equal(c.el._fmt(999.6), '1.0 kW');
+  assert.equal(c.el._fmt(999.4), '999 W');
+  c.close();
 });

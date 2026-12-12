@@ -1,3 +1,15 @@
+## v1.3.86
+
+- HACS now installs the minified file attached to each release, as v1.3.85 meant to: the `content_in_root` setting in `hacs.json` made HACS skip the release files and take the readable source
+- Backup loads (`backup_power`): the trend arrow next to the home value follows the value shown (it used the total load, so it sat in the wrong place and showed the total's trend)
+- Daily energy under the nodes: when a daily sensor is not set or not found in Home Assistant, today's energy comes from the chart history, as in the chart header; with neither, the line is left out instead of showing `--`. A sensor that exists but is unavailable still shows `--`
+- Language on automatic: the card is drawn once on load instead of twice (first in English, then in your language)
+- Less animation work, for wall tablets: nodes that are not set no longer carry hidden chevrons, and the chevrons of idle flows stop (with the default `flow_speed: proportional`). A basic card with the grid idle runs 45 animations instead of 124
+- `animations: off`: no flow, LED or weather animations, whatever the system motion setting (also in the editor)
+- `colors:` `solar` also sets the charging green (battery fill while charging, EV pill, time to full); the time to reserve uses the battery colour and the inverter's grid bar the colours of the grid status dot. Default colours unchanged
+- 999.6 W reads 1.0 kW instead of 1000 W
+- Releases: the notes shown in HACS come from this changelog
+
 ## v1.3.85
 
 - Smaller download: releases now carry a minified card file (about 13% less to load), which HACS installs instead of the readable source
