@@ -825,7 +825,9 @@ test('chart history is read over the websocket (compressed states) and fills the
     return {};
   };
   const callApi = async () => { calls.push('rest'); return []; };
-  const m = mount({ ...FULL, solar_forecast: false }, ok(), { hass: { callWS, callApi } });
+  // Clock at 06:00: run before 01:00 (the release of v1.3.86 ran at 00:38 UTC) the points were still in the future
+  const now = { t: mid.getTime() + 6 * 3600000 };
+  const m = mount({ ...FULL, solar_forecast: false }, ok(), { now, hass: { callWS, callApi } });
   await m.el._loadHistory();
   assert.ok(calls.includes('history/history_during_period'));
   assert.ok(!calls.includes('rest'), 'no REST history call');
