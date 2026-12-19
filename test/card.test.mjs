@@ -933,3 +933,57 @@ test('power just under 1 kW reads 1.0 kW once rounded', () => {
   assert.equal(c.el._fmt(999.4), '999 W');
   c.close();
 });
+
+test('EV on the grid side: grid icon and value stay lit when the EV draws only from the grid', () => {
+  const c = mount({ ...FULL, ev_power: 'sensor.ev', ev_position: 'upstream_bus' }, ok({ 'sensor.grid': st(0), 'sensor.ev': st(7400) }));
+  const sr = c.el.shadowRoot;
+  assert.equal(c.$('vg'), '7.4 kW');
+  assert.equal(sr.getElementById('vg').style.opacity, '1');
+  assert.equal(sr.getElementById('gridIcon').style.opacity, '1');
+  c.close();
+});
+
+const histMount = async (config, series, states = ok()) => {
+  const mid = new Date(); mid.setHours(0, 0, 0, 0);
+  const t = h => mid.getTime() / 1000 + h * 3600;
+  const callWS = async m => m.type === 'history/history_during_period' ? series(t) : {};
+  const m = mount({ ...config, solar_forecast: false }, states, { now: { t: mid.getTime() + 6 * 3600000 }, hass: { callWS } });
+  await m.el._loadHistory();
+  return m;
+};
+
+test('chart history: negative solar standby readings count as zero, not as production', async () => {
+  const m = await histMount(FULL, t => ({ 'sensor.solar': [{ s: '-8', lu: t(1) }], 'sensor.load': [{ s: '300', lu: t(1) }] }));
+  assert.ok(m.el._hist.solar.every(v => v === null || v === 0));
+  m.close();
+});
+
+test('chart history: a later MPPT2 / MPPT3 still counts while MPPT1 has no data yet', async () => {
+  const m = await histMount({ ...FULL, solar2: 'sensor.solar2' }, t => ({ 'sensor.solar': [{ s: '500', lu: t(3) }], 'sensor.solar2': [{ s: '800', lu: t(1) }] }), ok({ 'sensor.solar2': st(800) }));
+  assert.ok(Math.abs(m.el._hist.solar[6] - 800) < 1, 'slot at 01:30 has MPPT2');
+  m.close();
+});
+
+test('chart header: a daily sensor in HA but unavailable shows -- even with history', async () => {
+  const m = await histMount(FULL, t => ({ 'sensor.solar': [{ s: '2000', lu: t(1) }] }), ok({ 'sensor.d_sol': { state: 'unavailable', attributes: {} } }));
+  m.el._chHead();
+  const L = m.el._lang;
+  assert.ok(m.el.shadowRoot.getElementById('cvE').textContent.includes('☀ ' + L.unavailable));
+  m.close();
+});
+
+test('chart history: no load sensor, a separate charger is taken off the home like the live value', async () => {
+  const cfg = { ...FULL, load: '', charger_ac_power: 'sensor.chg', charger_in_battery: false };
+  const m = await histMount(cfg, t => ({ 'sensor.solar': [{ s: '3000', lu: t(1) }], 'sensor.grid': [{ s: '0', lu: t(1) }], 'sensor.bat': [{ s: '-1000', lu: t(1) }], 'sensor.chg': [{ s: '500', lu: t(1) }] }), ok({ 'sensor.solar': st(3000), 'sensor.bat': st(-1000), 'sensor.chg': st(500) }));
+  // battery reading without the charger: 3000 solar - 1000 into the battery - 500 drawn by the charger = 1500, as the live value
+  assert.equal(m.$('vl'), '1.5 kW');
+  assert.ok(Math.abs(m.el._hist.load[6] - 1500) < 1);
+  m.close();
+});
+
+test('chart legend choices are kept per card', () => {
+  const a = mount(FULL, ok()), b = mount({ ...FULL, solar: 'sensor.solar_b' }, ok({ 'sensor.solar_b': st(100) }));
+  assert.notEqual(a.el._chOffK(), b.el._chOffK());
+  a.close(); b.close();
+});
+
