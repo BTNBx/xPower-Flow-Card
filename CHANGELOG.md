@@ -1,3 +1,16 @@
+## v1.3.87
+
+- Power figures no longer shift sideways as digits change: the fixed-width digits setting was ignored because of a typo in the style
+- EV on the grid side (`ev_position: upstream_bus`): the grid icon and value follow the main meter shown, so they no longer dim while the EV charges only from the grid
+- Chart history: small negative solar readings at night count as zero instead of production
+- Chart history with MPPT2 / MPPT3: a time slot keeps the other strings when MPPT1 has no data yet
+- Chart header: a daily sensor that exists in Home Assistant but is unavailable shows `--`, as under the nodes, instead of the kWh from the history
+- Chart history without a `load` sensor: a separate charger (`charger_ac_power`) is taken off the home as in the live value
+- `backup_in_load: false`: backup loads now count in the energy source frame and self-sufficiency
+- Chart legend: lines hidden on one card no longer hide on other cards of the dashboard
+- Editor: new field for the backup loads icon (`backup_icon`)
+- Card picker description lists Solis
+
 ## v1.3.86
 
 - HACS now installs the minified file attached to each release, as v1.3.85 meant to: the `content_in_root` setting in `hacs.json` made HACS skip the release files and take the readable source
