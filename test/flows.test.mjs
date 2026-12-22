@@ -14,8 +14,8 @@ const ctx = {
   console: { info() {}, warn() {} },
 };
 vm.createContext(ctx);
-vm.runInContext(src + '\n;globalThis.__x={xpfFlows,xpfTier,xpfShow};', ctx);
-const { xpfFlows, xpfTier, xpfShow } = ctx.__x;
+vm.runInContext(src + '\n;globalThis.__x={xpfFlows,xpfTier,xpfShow,xpfScale,xpfHourly,xpfSegs};', ctx);
+const { xpfFlows, xpfTier, xpfShow, xpfScale, xpfHourly, xpfSegs } = ctx.__x;
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
 
@@ -143,4 +143,31 @@ test('chart helpers: smooth path, runs, kWh', () => {
   assert.equal(r.length, 3); assert.equal(JSON.stringify(r[2]), "[[5,4],[6,5]]");
   assert.equal(xpfKWh(new Array(96).fill(1000)), 24);
   assert.equal(xpfKWh([null, -50, 4000]), 1);
+});
+
+test('chart scale: 1-2-5 steps, few enough lines, always covers the data', () => {
+  const S = (hi, lo, max = 6) => ({ ...xpfScale(hi, lo, max) });
+  assert.deepEqual(S(300, 0), { step: 1000, mx: 1000, mn: 0 });
+  assert.deepEqual(S(3680, 0), { step: 1000, mx: 4000, mn: 0 });
+  assert.deepEqual(S(3000, -2200), { step: 1000, mx: 3000, mn: -3000 });
+  assert.deepEqual(S(13400, 0), { step: 5000, mx: 15000, mn: 0 });
+  for (const [hi, lo] of [[22000, -19000], [120000, 0], [6001, 0], [1e9, -1e9]]) {
+    const r = xpfScale(hi, lo, 6);
+    assert.ok(r.mx >= hi && r.mn <= lo && (r.mx - r.mn) / r.step <= 6, `${hi} / ${lo}`);
+  }
+  assert.ok(xpfScale(Infinity, 0, 6), 'does not hang on a broken reading');
+});
+
+test('forecast curve: hourly averages, zero at both ends', () => {
+  const a = new Array(96).fill(0);
+  for (let h = 9; h < 12; h++) for (let q = 0; q < 4; q++) a[h * 4 + q] = 100 * h;
+  assert.deepEqual([...xpfHourly(a)].map(p => [...p]), [[35.5, 0], [37.5, 900], [41.5, 1000], [45.5, 1100], [47.5, 0]]);
+  assert.equal(xpfHourly(new Array(96).fill(0)).length, 0);
+});
+
+test('flow paths are cut into straight stretches', () => {
+  const g = d => [...xpfSegs(d)].map(s => ({ ...s }));
+  assert.deepEqual(g('M90,225 L212,225'), [{ v: false, n: false, x: 90, y: 225, l: 122, a: 0 }]);
+  assert.deepEqual(g('M434,180 L434,160 L381,160'), [{ v: true, n: true, x: 434, y: 160, l: 20, a: 0 }, { v: false, n: true, x: 381, y: 160, l: 53, a: 20 }]);
+  assert.equal(g('M434,180 L434,160 L434,112').length, 1, 'two pieces in the same direction are one stretch');
 });

@@ -45,6 +45,7 @@ Select your brand in the visual editor. Entities and polarity are configured aut
 * Self-sufficiency badge and an optional "energy source" frame around the card, split by what feeds the home
 * Sun ring with sunrise/sunset, replaced by an animated weather icon when `weather_entity` is set (moon at night)
 * Trend arrows and smooth count-up on value changes
+* Soft glow behind each node that follows its power (`glow: false` turns it off)
 * Click any node to open its more-info dialog (each MPPT string separately)
 
 **Optional nodes**
@@ -63,16 +64,16 @@ Select your brand in the visual editor. Entities and polarity are configured aut
 * Detail levels (`essential`, `normal`, `technical`) to show only what you need
 * Custom colours (`colors:`) and custom icons (`mdi:…` or your own images)
 * Compact mode (diagram only), adjustable font size, MPPT text size, flow size and length
-* Sections view: set the rows in the card's layout options and it fills the cell, the diagram scales to fit
+* Sections view: the card takes the height it needs. Set the rows in the card's layout options and it fills the cell instead, the diagram scales to fit
 * Respects `prefers-reduced-motion` (or `animations: off`); animations pause when the card is off screen and on idle flows
 
 **Other**
 * 9 languages (Portuguese, English, German, French, Spanish, Italian, Dutch, Polish, Swedish), following Home Assistant's language by default
-* Visual editor for the common options, fully translated, with live entity validation
+* Visual editor for the common options, fully translated, with entity suggestions and live validation
 * Three-phase grid voltage, grid frequency, inverter and battery temperatures
 * Electricity price and daily import cost / export earnings
 * Split battery charge/discharge sensors (e.g. Solis / Modbus)
-* Units in W / kW (or automatic), °C / °F
+* Power sensors in W, kW or MW, temperatures in °C / °F
 * Unavailable sensors shown as `--`; automated tests run on every change
 
 ## Installation
@@ -186,7 +187,8 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `battery_charge`, `battery_discharge` | | Separate charge / discharge power sensors, used instead of `battery` |
 | `soc` | preset | Battery state of charge |
 | `grid` | preset | Grid power |
-| `load` | preset | Home consumption. Leave it empty (`load: ''`, or the Custom preset) to have it calculated: solar + grid + battery |
+| `load` | preset | Home consumption. Leave it empty (`load: ''`, or the Custom preset) to have it calculated: `inverter_power` + grid when that is set, otherwise solar + grid + battery |
+| `inverter_power` | | AC output power of the inverter, positive when it feeds the home or the grid. Used only without `load`, for inverters with no home consumption sensor (set by the SolarEdge preset) |
 | `grid_voltage`, `grid_voltage_l2`, `grid_voltage_l3` | preset | Grid voltage (L2 / L3 for three-phase) |
 | `frequency` | preset | Grid frequency |
 | `grid_status` | preset | On-grid / off-grid entity (status dot and inverter bar) |
@@ -213,11 +215,12 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `card_style` | `xpower` | `xpower` (own background) or `ha` (follows your Home Assistant theme) |
 | `theme` | `auto` | `auto`, `dark` or `light` |
 | `energy_frame` | `true` | Energy source frame around the card |
+| `glow` | `true` | Soft glow behind each node that follows its power |
 | `compact` | `false` | Diagram only, no charts |
 | `show_solar` | `true` | `false` hides the solar node and crops the top of the card (no PV) |
 | `font_size` | `24` | Size of the main values (px) |
 | `mppt_scale` | `1` | Size of the PV1/PV2/PV3 texts (0.8–1.6) |
-| `power_unit` | `auto` | `auto`, `W` or `kW` |
+| `power_unit` | `auto` | Unit your power sensors report in: `auto` (read from each sensor), `W` or `kW`. Only needed when the sensors have no unit or a wrong one; the card itself switches to kW from 1000 W |
 | `temp_unit` | `auto` | `auto`, `C` or `F` |
 | `colors` | | Custom colours, see [Colours](#colours) |
 | `grid_icon`, `load_icon`, `inverter_icon` | | Custom icons, see [Custom icons](#custom-icons) |
@@ -273,6 +276,7 @@ colors:
   solar: '#66BB6A'        # solar node, solar flows and charging (battery fill, EV)
   battery: '#FFA726'      # battery value and discharge
   grid: '#EF5350'         # grid node and grid import
+  export: '#42A5F5'       # grid export, in the diagram and the chart
   load: '#26C6DA'         # home node and consumers
   text: '#202020'         # main text
   text_secondary: '#666'  # labels and secondary text
@@ -325,12 +329,14 @@ The grid value is shown as your grid sensor reads it; the charger is not added t
 ## Polarity guide
 
 **Battery power:**
-- `negative` = charging: Deye, Sunsynk, Growatt, Solis
-- `positive` = charging: Huawei, Fronius, SolarEdge, Victron
+- `negative` = charging: Deye, Sunsynk, Fronius, Growatt, Solis
+- `positive` = charging: Huawei, SolarEdge, Victron
 
 **Grid power:**
-- `positive` = importing: Deye, Sunsynk, Huawei, Fronius, Growatt, Victron, Solis
-- `negative` = importing: SolarEdge
+- `positive` = importing: Deye, Sunsynk, Fronius, Growatt, Victron, Solis
+- `negative` = importing: Huawei, SolarEdge
+
+The preset sets these for the brand's usual integration. If a flow runs the wrong way, your sensor uses the other sign: set `bat_polarity` or `grid_polarity`. With your own grid sensor in the Huawei preset, or your own battery sensor in the Fronius preset, the default is `positive`.
 
 ## Inverter LEDs
 
