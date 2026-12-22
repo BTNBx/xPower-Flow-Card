@@ -1,3 +1,34 @@
+## v1.3.88
+
+**Fixes**
+
+- Sections view: the card takes the height it needs. It always reserved 10 rows, which left a gap under it on phones and hid part of the next card when both charts were on. Rows set in the layout options still win
+- Huawei preset: grid export was shown as import. Fronius preset: battery discharge was shown as charging, and the home was dimmed with 0% self-sufficiency. Cards that use another sensor there, or that set the polarity themselves, do not change
+- SolarEdge preset: the home showed the inverter's AC output. It is now that output plus the grid, with the new option `inverter_power` (for any inverter without a home consumption sensor)
+- Values no longer count backwards for a moment when another sensor updates
+- Trend arrows show the last change of their own value: they all pointed up on load and went flat whenever another sensor changed
+- Energy chart: scales of 10 kW and more keep their first digit, and the header fits on phones with all its values
+- Overlaps: indoor temperature on the home value, arrows of the extra consumers on the home label, long names of extra consumers
+- Chart history: after an error it is read again after 30 seconds instead of 5 minutes
+- iPhone and Safari: the level next to the battery time sits on the same line as the time
+- Editor: the options wrap to the width of the window. The field "Power unit" is now "Sensor power unit", which is what it sets
+
+**Faster**
+
+- Flows are moved by the browser's compositor: in a test without a graphics card the card went from 26% to 7% of a processor core. They also no longer jump when the power changes
+- Chart history starts from Home Assistant's 5-minute statistics: 50 KB instead of 664 KB in a test with sensors that update every 5 seconds
+- Editor: entity fields suggest the matching sensors as you type
+
+**Look**
+
+- The battery percentage stays readable when the battery is idle
+- Bigger secondary texts on phones and narrow cards
+- Light theme: darker colours on the light background and a softer shadow
+- Solar forecast drawn as a smooth curve
+- Exporting to the grid is blue in the diagram too, as in the chart (`export` in `colors:` changes it)
+- Soft glow behind each node that follows its power (`glow: false` turns it off)
+- Grid energy with costs is split over two lines, import and export
+
 ## v1.3.87
 
 - Power figures no longer shift sideways as digits change: the fixed-width digits setting was ignored because of a typo in the style
