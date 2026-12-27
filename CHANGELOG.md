@@ -1,3 +1,7 @@
+## v1.3.89
+
+- New optional sensors (#68): `battery_current`, `grid_current`, `pv_current` / `pv_current2` / `pv_current3` (A) and `battery_cycles`. Each one is shown only when set, next to the voltage or temperature of the same node, and is hidden with `detail: essential` or `normal` like the voltages
+
 ## v1.3.88
 
 **Fixes**

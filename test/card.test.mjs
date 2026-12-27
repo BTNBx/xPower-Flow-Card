@@ -1274,3 +1274,65 @@ test('editor: entity fields suggest matching sensors', () => {
   assert.deepEqual(opts('weather_entity'), ['weather.home']);
   assert.equal(ed.querySelectorAll('[id="x"]').length, 0);
 });
+
+// ── v1.3.89 ──────────────────────────────────────────
+
+const AMPS = { battery_voltage: 'sensor.bv', battery_current: 'sensor.ba', battery_cycles: 'sensor.cy', battery_temperature: 'sensor.bt', grid_voltage: 'sensor.gv', frequency: 'sensor.hz', grid_current: 'sensor.ga', pv_voltage: 'sensor.v1', pv_current: 'sensor.a1' };
+const amps = over => ok({ 'sensor.bv': st(52.1, 'V'), 'sensor.ba': st(-14.23, 'A'), 'sensor.cy': st(312.4, ''), 'sensor.bt': st(24, '°C'), 'sensor.gv': st(230, 'V'), 'sensor.hz': st(50, 'Hz'), 'sensor.ga': st(8400, 'mA'), 'sensor.v1': st(380, 'V'), 'sensor.a1': st(114.6, 'A'), ...over });
+
+test('currents and battery cycles are shown next to the voltage and temperature (#68)', () => {
+  const c = mount({ ...FULL, ...AMPS }, amps());
+  assert.equal(c.$('bv'), '52.1V · 14.2A');
+  assert.equal(c.$('bt'), '24°C · 312 cycles');
+  assert.equal(c.$('bcy'), '');
+  assert.equal(c.$('gv'), '230V · 50.0Hz · 8.4A', 'mA is converted');
+  assert.equal(c.$('pv'), '380V · 115A', 'no decimals from 100 A');
+  c.set(amps({ 'sensor.bv': st('unavailable'), 'sensor.ba': st('unknown'), 'sensor.cy': st('unavailable'), 'sensor.ga': st('unavailable'), 'sensor.v1': st('unavailable') }));
+  assert.equal(c.$('bv'), '');
+  assert.equal(c.$('bt'), '24°C');
+  assert.equal(c.$('gv'), '230V · 50.0Hz');
+  assert.equal(c.$('pv'), '115A', 'current without a voltage');
+  noJunk(c.text(), 'currents');
+  assert.deepEqual(c.errors, []);
+  c.close();
+});
+
+test('without the new sensors the texts are as before', () => {
+  const { battery_current, battery_cycles, grid_current, pv_current, ...old } = AMPS;
+  const c = mount({ ...FULL, ...old }, amps());
+  assert.deepEqual(['bv', 'bt', 'bcy', 'gv', 'pv'].map(c.$), ['52.1V', '24°C', '', '230V · 50.0Hz', '380V']);
+  c.close();
+});
+
+test('battery cycles take their own line when an EV is next to the battery', () => {
+  const c = mount({ ...FULL, ...AMPS, ev_power: 'sensor.load' }, amps());
+  assert.equal(c.$('bt'), '24°C');
+  assert.equal(c.$('bcy'), '312 cycles');
+  c.set(amps({ 'sensor.bt': st('unavailable') }));
+  assert.equal(c.$('bt'), '312 cycles');
+  assert.equal(c.$('bcy'), '');
+  c.close();
+});
+
+test('MPPT list: rows with a current make room before the sun ring', () => {
+  const two = { ...FULL, ...AMPS, solar2: 'sensor.solar', pv_voltage2: 'sensor.v1', pv_current2: 'sensor.a1' };
+  const c = mount(two, amps());
+  assert.equal(c.$('mv2'), '380V · 115A');
+  assert.match(c.el.shadowRoot.getElementById('mp1').getAttribute('transform'), /^translate\(-\d/);
+  c.close();
+  const p = mount({ ...two, pv_current: '', pv_current2: '' }, amps());
+  assert.equal(p.$('mv2'), '380V');
+  assert.match(p.el.shadowRoot.getElementById('mp1').getAttribute('transform'), /^translate\(0,/);
+  p.close();
+});
+
+test('editor: current and cycle fields suggest matching sensors', () => {
+  const { w } = boot();
+  const ed = w.document.createElement('xpower-flow-card-editor');
+  w.document.body.appendChild(ed);
+  ed.setConfig({ type: TYPE, preset: 'deye', language: 'en' });
+  ed.hass = { states: { 'sensor.amp': st(1, 'A'), 'sensor.battery_cycles': st(1, ''), 'sensor.w': st(1, 'W') }, language: 'en' };
+  const opts = k => [...ed.querySelectorAll('datalist#' + ed.querySelector('#ed-' + k).getAttribute('list') + ' option')].map(o => o.value);
+  assert.deepEqual(opts('pv_current2'), ['sensor.amp']);
+  assert.deepEqual(opts('battery_cycles'), ['sensor.battery_cycles']);
+});
