@@ -71,6 +71,7 @@ Select your brand in the visual editor. Entities and polarity are configured aut
 * 9 languages (Portuguese, English, German, French, Spanish, Italian, Dutch, Polish, Swedish), following Home Assistant's language by default
 * Visual editor for the common options, fully translated, with entity suggestions and live validation
 * Three-phase grid voltage, grid frequency, inverter and battery temperatures
+* Battery, grid and PV current (A) and battery cycles, shown only when set
 * Electricity price and daily import cost / export earnings
 * Split battery charge/discharge sensors (e.g. Solis / Modbus)
 * Power sensors in W, kW or MW, temperatures in °C / °F
@@ -183,6 +184,7 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `inverter_name` | preset | Name shown next to the inverter (empty to hide) |
 | `solar`, `solar2`, `solar3` | preset | PV power per MPPT |
 | `pv_voltage`, `pv_voltage2`, `pv_voltage3` | preset | PV voltage per MPPT |
+| `pv_current`, `pv_current2`, `pv_current3` | | PV current per MPPT (A or mA), shown next to its voltage |
 | `battery` | preset | Battery power |
 | `battery_charge`, `battery_discharge` | | Separate charge / discharge power sensors, used instead of `battery` |
 | `soc` | preset | Battery state of charge |
@@ -190,9 +192,12 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | `load` | preset | Home consumption. Leave it empty (`load: ''`, or the Custom preset) to have it calculated: `inverter_power` + grid when that is set, otherwise solar + grid + battery |
 | `inverter_power` | | AC output power of the inverter, positive when it feeds the home or the grid. Used only without `load`, for inverters with no home consumption sensor (set by the SolarEdge preset) |
 | `grid_voltage`, `grid_voltage_l2`, `grid_voltage_l3` | preset | Grid voltage (L2 / L3 for three-phase) |
+| `grid_current` | | Grid current (A or mA), shown next to the voltage and frequency |
 | `frequency` | preset | Grid frequency |
 | `grid_status` | preset | On-grid / off-grid entity (status dot and inverter bar) |
 | `battery_voltage`, `battery_temperature`, `temperature` | preset | Battery voltage and temperature, inverter temperature |
+| `battery_current` | | Battery current (A or mA), shown next to the battery voltage |
+| `battery_cycles` | | Number of battery cycles, shown next to the battery temperature |
 | `daily_solar`, `daily_import`, `daily_export`, `daily_load`, `daily_charge`, `daily_discharge` | preset | Today's energy (Wh, kWh or MWh are converted to kWh). When a sensor is not set or not found, it is worked out from today's chart history |
 | `bat_polarity` | preset | `negative` = battery power is negative when charging, `positive` = positive when charging |
 | `grid_polarity` | preset | `positive` = grid power is positive when importing, `negative` = negative when importing |
@@ -211,7 +216,7 @@ Entity options take an entity id; leave them empty to hide what they drive. With
 | Option | Default | Description |
 |--------|---------|-------------|
 | `language` | auto | `pt`, `en`, `de`, `fr`, `es`, `it`, `nl`, `pl`, `sv`; empty follows Home Assistant |
-| `detail` | | `essential` (power, battery %, flows, self-sufficiency), `normal` (adds daily energy, battery time, weather, sun ring, energy chart, frame) or `technical` (adds MPPT list, voltages, frequency, temperatures, price, battery chart). Empty shows everything configured. Options you set yourself always win |
+| `detail` | | `essential` (power, battery %, flows, self-sufficiency), `normal` (adds daily energy, battery time, weather, sun ring, energy chart, frame) or `technical` (adds MPPT list, voltages, currents, battery cycles, frequency, temperatures, price, battery chart). Empty shows everything configured. Options you set yourself always win |
 | `card_style` | `xpower` | `xpower` (own background) or `ha` (follows your Home Assistant theme) |
 | `theme` | `auto` | `auto`, `dark` or `light` |
 | `energy_frame` | `true` | Energy source frame around the card |
